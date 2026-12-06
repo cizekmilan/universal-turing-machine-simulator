@@ -28,7 +28,7 @@ Current functionality:
 - read-only display of the current input alphabet and tape alphabet
 - GUI transition editor for creating and changing machine definitions
 - Graphviz DOT export of state graphs
-- demo machines for common binary tasks
+- demo machines for common binary and text tasks
 
 ## 🧵 Tape Visualization
 
@@ -72,6 +72,7 @@ Demo files are stored in `demos/`.
 | `bin_mirroring.tm` / `bin_mirroring.btm` | Appends a reversed copy of the binary input |
 | `binary_shift_left.tm` / `binary_shift_left.btm` | Appends a zero bit to the right side of a binary number |
 | `palindrome_check.tm` / `palindrome_check.btm` | Checks whether the binary input is a palindrome and leaves `1` or `0` as the result |
+| `text_mirroring.tm` / `text_mirroring.btm` | Appends a reversed copy of text input over the `H,E,L,O` alphabet |
 
 ## 📝 Text Machine Format
 
