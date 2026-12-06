@@ -423,27 +423,9 @@ namespace UTMS.Core
         /// </summary>
         private void UpdateOccupiedCellMetrics()
         {
-            currentOccupiedCellCount = CountOccupiedCells();
+            currentOccupiedCellCount = machine == null ? 0 : machine.OccupiedCellCount;
             if (currentOccupiedCellCount > maxOccupiedCellCount)
                 maxOccupiedCellCount = currentOccupiedCellCount;
-        }
-
-        /// <summary>
-        /// Spočítá buňky, které aktuálně obsahují jiný než prázdný symbol.
-        /// </summary>
-        private int CountOccupiedCells()
-        {
-            if (machine == null)
-                return 0;
-
-            int count = 0;
-            for (int i = 0; i < machine.Cells.Count; i++)
-            {
-                if (machine.Cells[i] != machine.BlankSymbol)
-                    count++;
-            }
-
-            return count;
         }
     }
 }

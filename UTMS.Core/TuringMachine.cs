@@ -15,6 +15,7 @@ namespace UTMS.Core
         private readonly List<char> cells;
         private int headIndex;
         private int inputPosition;
+        private int occupiedCellCount;
         private bool hasOverflowed;
 
         /// <summary>
@@ -61,6 +62,14 @@ namespace UTMS.Core
         }
 
         /// <summary>
+        /// Počet buněk obsahujících jiný než prázdný symbol.
+        /// </summary>
+        public int OccupiedCellCount
+        {
+            get { return occupiedCellCount; }
+        }
+
+        /// <summary>
         /// Určuje, zda se hlava nebo vstupní data pokusily překročit hranici pásky.
         /// </summary>
         public bool HasOverflowed
@@ -80,7 +89,7 @@ namespace UTMS.Core
                 return;
             }
 
-            cells[inputPosition] = symbol;
+            SetCell(inputPosition, symbol);
             inputPosition++;
         }
 
@@ -121,7 +130,7 @@ namespace UTMS.Core
                 return;
             }
 
-            cells[headIndex] = symbol;
+            SetCell(headIndex, symbol);
         }
 
         /// <summary>
@@ -175,9 +184,24 @@ namespace UTMS.Core
             for (int i = 0; i < TapeLength; i++)
                 cells[i] = BlankSymbol;
 
+            occupiedCellCount = 0;
             headIndex = Properties.Settings.Default.StartIndex;
             inputPosition = headIndex;
             HasOverflowed = false;
+        }
+
+        /// <summary>
+        /// Zapíše symbol do buňky a průběžně upraví počet neprázdných buněk.
+        /// </summary>
+        private void SetCell(int index, char symbol)
+        {
+            char previousSymbol = cells[index];
+            if (previousSymbol == BlankSymbol && symbol != BlankSymbol)
+                occupiedCellCount++;
+            else if (previousSymbol != BlankSymbol && symbol == BlankSymbol)
+                occupiedCellCount--;
+
+            cells[index] = symbol;
         }
     }
 

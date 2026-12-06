@@ -84,6 +84,7 @@ namespace UTMS.Core
     public class TuringMachineProgram
     {
         private readonly List<TransitionFunction> transitions;
+        private readonly Dictionary<TransitionLookupKey, int> transitionIndexByKey;
 
         /// <summary>
         /// Vytvoří prázdný program.
@@ -91,6 +92,7 @@ namespace UTMS.Core
         public TuringMachineProgram()
         {
             transitions = new List<TransitionFunction>();
+            transitionIndexByKey = new Dictionary<TransitionLookupKey, int>();
         }
 
         /// <summary>
@@ -124,6 +126,7 @@ namespace UTMS.Core
                 throw new ArgumentNullException(nameof(definition));
 
             transitions.Clear();
+            transitionIndexByKey.Clear();
             foreach (TransitionFunction transition in definition.Transitions)
                 AddTransition(transition.InputState, transition.InputSymbol, transition.OutputState, transition.OutputSymbol, transition.HeadMove);
         }
@@ -133,12 +136,18 @@ namespace UTMS.Core
         /// </summary>
         public void AddTransition(string inputState, char inputSymbol, string outputState, char outputSymbol, char headMove)
         {
+            int transitionIndex = transitions.Count;
             transitions.Add(new TransitionFunction(inputState, inputSymbol, outputState, outputSymbol, headMove));
+
+            TransitionLookupKey key = new TransitionLookupKey(inputState, inputSymbol);
+            if (!transitionIndexByKey.ContainsKey(key))
+                transitionIndexByKey.Add(key, transitionIndex);
+
             TransitionLoaded?.Invoke(inputState, inputSymbol, outputState, outputSymbol, headMove);
         }
 
         /// <summary>
-        /// Vyhledá první přechod odpovídající aktuálnímu stavu a symbolu.
+        /// Vyhledá první přechod odpovídající aktuálnímu stavu a symbolu pomocí interního indexu.
         /// </summary>
         public bool TryFindTransition(string inputState, char inputSymbol, out string outputState, out char outputSymbol, out char headMove, out int index)
         {
@@ -147,20 +156,53 @@ namespace UTMS.Core
             headMove = '0';
             index = -1;
 
-            for (int i = 0; i < transitions.Count; i++)
-            {
-                TransitionFunction transition = transitions[i];
-                if (!transition.Matches(inputState, inputSymbol))
-                    continue;
+            int foundIndex;
+            if (!transitionIndexByKey.TryGetValue(new TransitionLookupKey(inputState, inputSymbol), out foundIndex))
+                return false;
 
-                outputState = transition.OutputState;
-                outputSymbol = transition.OutputSymbol;
-                headMove = transition.HeadMove;
-                index = i;
-                return true;
+            index = foundIndex;
+            TransitionFunction transition = transitions[index];
+            outputState = transition.OutputState;
+            outputSymbol = transition.OutputSymbol;
+            headMove = transition.HeadMove;
+            return true;
+        }
+
+        /// <summary>
+        /// Klíč pro rychlé vyhledání přechodu podle aktuálního stavu a čteného symbolu.
+        /// </summary>
+        private struct TransitionLookupKey : IEquatable<TransitionLookupKey>
+        {
+            private readonly string inputState;
+            private readonly char inputSymbol;
+
+            public TransitionLookupKey(string inputState, char inputSymbol)
+            {
+                this.inputState = inputState;
+                this.inputSymbol = inputSymbol;
             }
 
-            return false;
+            public bool Equals(TransitionLookupKey other)
+            {
+                return inputState == other.inputState && inputSymbol == other.inputSymbol;
+            }
+
+            public override bool Equals(object obj)
+            {
+                if (!(obj is TransitionLookupKey))
+                    return false;
+
+                return Equals((TransitionLookupKey)obj);
+            }
+
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    int hash = inputState == null ? 0 : inputState.GetHashCode();
+                    return (hash * 397) ^ inputSymbol.GetHashCode();
+                }
+            }
         }
     }
 }

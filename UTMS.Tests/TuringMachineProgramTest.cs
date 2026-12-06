@@ -175,6 +175,30 @@ namespace UTMS.Tests
         }
 
         /// <summary>
+        /// Ověřuje, že runtime program i s interním indexem zachová první přechod pro duplicitní dvojici stav + symbol.
+        /// </summary>
+        [Fact]
+        public void TuringMachineProgram_IndexedLookupPreservesFirstDuplicateTransition()
+        {
+            TuringMachineProgram program = new TuringMachineProgram();
+
+            program.AddTransition("q0", '1', "q1", '0', 'R');
+            program.AddTransition("q0", '1', "qF", '1', 'S');
+
+            string outputState;
+            char outputSymbol;
+            char headMove;
+            int index;
+            bool found = program.TryFindTransition("q0", '1', out outputState, out outputSymbol, out headMove, out index);
+
+            Assert.True(found);
+            Assert.Equal(0, index);
+            Assert.Equal("q1", outputState);
+            Assert.Equal('0', outputSymbol);
+            Assert.Equal('R', headMove);
+        }
+
+        /// <summary>
         /// Ověřuje práci s aktuálním stavem stroje a rozpoznání koncového stavu.
         /// </summary>
         [Fact]

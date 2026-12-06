@@ -76,6 +76,30 @@ namespace UTMS.Tests
         }
 
         /// <summary>
+        /// Ověřuje, že páska průběžně počítá obsazené buňky při zápisu, přepsání i vymazání symbolu.
+        /// </summary>
+        [Fact]
+        public void OccupiedCellCount_TracksWrittenAndClearedCells()
+        {
+            Tape tape = new Tape();
+
+            Assert.Equal(0, tape.OccupiedCellCount);
+
+            tape.SetData("10");
+
+            Assert.Equal(2, tape.OccupiedCellCount);
+
+            tape.WriteSymbol('1');
+            Assert.Equal(2, tape.OccupiedCellCount);
+
+            tape.WriteSymbol('#');
+            Assert.Equal(1, tape.OccupiedCellCount);
+
+            tape.SetData("");
+            Assert.Equal(0, tape.OccupiedCellCount);
+        }
+
+        /// <summary>
         /// Ověřuje, že příliš dlouhé vstupní slovo nastaví příznak přetečení pásky.
         /// </summary>
         [Fact]
