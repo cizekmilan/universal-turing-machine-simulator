@@ -104,6 +104,8 @@ namespace UTMS.Core
         private TuringMachineProgram program;
         private TuringMachine machine;
         private int stepCount;
+        private int currentOccupiedCellCount;
+        private int maxOccupiedCellCount;
         private bool unknownState;
 
         /// <summary>
@@ -166,6 +168,22 @@ namespace UTMS.Core
         }
 
         /// <summary>
+        /// Aktuální počet buněk obsahujících jiný než prázdný symbol.
+        /// </summary>
+        public int CurrentOccupiedCellCount
+        {
+            get { return currentOccupiedCellCount; }
+        }
+
+        /// <summary>
+        /// Nejvyšší počet obsazených buněk dosažený během aktuální simulace.
+        /// </summary>
+        public int MaxOccupiedCellCount
+        {
+            get { return maxOccupiedCellCount; }
+        }
+
+        /// <summary>
         /// Poslední provedený nebo neúspěšně vyhledaný krok.
         /// </summary>
         public SimulationStep LastStep { get; private set; }
@@ -181,6 +199,7 @@ namespace UTMS.Core
         public void SetTapeData(string input)
         {
             machine?.SetData(input);
+            UpdateOccupiedCellMetrics();
             TapeChanged?.Invoke(this, EventArgs.Empty);
         }
 
@@ -199,6 +218,8 @@ namespace UTMS.Core
         public bool LoadProgram(string fileName, out string errorMessage)
         {
             stepCount = 0;
+            currentOccupiedCellCount = 0;
+            maxOccupiedCellCount = 0;
             unknownState = false;
             LastStep = null;
             LastError = "";
@@ -233,6 +254,8 @@ namespace UTMS.Core
         public bool LoadProgram(TuringMachineDefinition definition, out string errorMessage)
         {
             stepCount = 0;
+            currentOccupiedCellCount = 0;
+            maxOccupiedCellCount = 0;
             unknownState = false;
             LastStep = null;
             LastError = "";
@@ -270,6 +293,7 @@ namespace UTMS.Core
             machine = new TuringMachine(definition.BlankSymbol);
             program.LoadDefinition(definition);
             machine.SetData(definition.InputData);
+            UpdateOccupiedCellMetrics();
             errorMessage = "";
             LastError = "";
             TapeChanged?.Invoke(this, EventArgs.Empty);
@@ -313,6 +337,7 @@ namespace UTMS.Core
             }
 
             LastStep = new SimulationStep(inputState, inputSymbol, outputState, outputSymbol, headMove, index, found);
+            UpdateOccupiedCellMetrics();
             TapeChanged?.Invoke(this, EventArgs.Empty);
             return LastStep;
         }
@@ -378,6 +403,7 @@ namespace UTMS.Core
             sb.AppendLine("");
             sb.AppendLine("********* SUMMARY **********");
             sb.AppendLine("Total steps: " + stepCount);
+            sb.AppendLine("Max occupied cells: " + maxOccupiedCellCount);
             sb.AppendLine("Last state: " + machine.CurrentState());
 
             if (stepCount >= TuringMachine.MaxSteps)
@@ -390,6 +416,34 @@ namespace UTMS.Core
                 sb.AppendLine("No transition was found for state \"" + machine.CurrentState() + "\".");
 
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// Aktualizuje počet aktuálně obsazených buněk a maximum dosažené během simulace.
+        /// </summary>
+        private void UpdateOccupiedCellMetrics()
+        {
+            currentOccupiedCellCount = CountOccupiedCells();
+            if (currentOccupiedCellCount > maxOccupiedCellCount)
+                maxOccupiedCellCount = currentOccupiedCellCount;
+        }
+
+        /// <summary>
+        /// Spočítá buňky, které aktuálně obsahují jiný než prázdný symbol.
+        /// </summary>
+        private int CountOccupiedCells()
+        {
+            if (machine == null)
+                return 0;
+
+            int count = 0;
+            for (int i = 0; i < machine.Cells.Count; i++)
+            {
+                if (machine.Cells[i] != machine.BlankSymbol)
+                    count++;
+            }
+
+            return count;
         }
     }
 }

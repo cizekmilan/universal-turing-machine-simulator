@@ -154,6 +154,37 @@ namespace UTMS.Tests
         }
 
         /// <summary>
+        /// Ověřuje, že metrika obsazených buněk uchová nejvyšší hodnotu i po pozdějším vymazání pásky.
+        /// </summary>
+        [Fact]
+        public void Run_ReportsMaximumOccupiedCellsReachedDuringSimulation()
+        {
+            TuringMachineDefinition definition = new TuringMachineDefinition(
+                new char[] { '0', '1' },
+                new char[] { '0', '1', '#' },
+                '#',
+                "1",
+                new TransitionFunction[]
+                {
+                    new TransitionFunction("q0", '1', "q1", '1', 'R'),
+                    new TransitionFunction("q1", '#', "q2", '1', 'L'),
+                    new TransitionFunction("q2", '1', "q3", '#', 'R'),
+                    new TransitionFunction("q3", '1', "qF", '#', 'S')
+                });
+            TuringSimulator simulator = new TuringSimulator();
+
+            string errorMessage;
+            Assert.True(simulator.LoadProgram(definition, out errorMessage), errorMessage);
+
+            string summary = simulator.Run(false);
+
+            Assert.Equal(0, simulator.CurrentOccupiedCellCount);
+            Assert.Equal(2, simulator.MaxOccupiedCellCount);
+            Assert.Contains("Max occupied cells: 2", summary);
+            Assert.Contains("Final state reached.", summary);
+        }
+
+        /// <summary>
         /// Ověřuje, že simulátor použije blank symbol z načtené definice stroje.
         /// </summary>
         [Fact]
